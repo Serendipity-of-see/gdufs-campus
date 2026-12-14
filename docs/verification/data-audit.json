@@ -1,0 +1,25 @@
+{
+  "buildings": 47,
+  "namedBuildings": 39,
+  "unidentifiedBuildings": [],
+  "courtyards": 23,
+  "logicalBuildings": 39,
+  "reviewedPaths": 12,
+  "surfaceRoadsChecked": 117,
+  "roadBuildingOverlaps": 0,
+  "reviewedPathsLinked": 3,
+  "invalidPolygons": 0,
+  "buildingOverlapsOver5m2": [],
+  "clockTowerInsideHost": true,
+  "graphNodes": 2733,
+  "graphEdges": 2767,
+  "footballPitchesCenteredInsideTracks": [
+    "真草场",
+    "假草场"
+  ],
+  "limitations": [
+    "钟楼地理位置为近似值，非测绘结果",
+    "卫星影像拍摄日期未知",
+    "建筑高度估计，未实地复核"
+  ]
+}

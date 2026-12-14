@@ -1,0 +1,25 @@
+{
+  "name": "gdufs-campus-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "广东外语外贸大学大学城校区 3D 复原与校园导航（课程作业）",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "check:routes": "node tools/check_routes.mjs",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.js",
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "sharp": "^0.35.6",
+    "sirv": "^3.0.2",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}

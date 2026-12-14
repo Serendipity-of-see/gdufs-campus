@@ -1,0 +1,2 @@
+# Preserve the original library model's byte-level checksum on Windows.
+src/world/library.js text eol=lf

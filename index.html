@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#cf6f4c" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23cf6f4c'/%3E%3Cpath d='M10 44h44v6H10zM14 40l18-22 18 22z' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <title>广外大学城 · 3D 校园地图</title>
+  </head>
+  <body class="mode-overview">
+    <canvas id="stage"></canvas>
+    <div id="labels"></div>
+
+    <!-- 顶部：标题 + 视角切换 -->
+    <header id="topbar">
+      <div class="card brand">
+        <div class="brand-mark">广外</div>
+        <div class="brand-text">
+          <b>广外大学城 · 3D 校园地图</b>
+          <span id="sub">大学城校区 · 校园导览</span>
+        </div>
+      </div>
+      <div class="card mode-switch" role="group" aria-label="视角切换">
+        <button id="btn-overview" type="button" class="on" aria-pressed="true">立体地图</button>
+        <button id="btn-walk" type="button" aria-pressed="false">校园漫游</button>
+      </div>
+      <button id="btn-feedback" type="button" class="card" aria-label="地图反馈" title="地图反馈" aria-haspopup="dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="M7 18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7l-5 4zM8 8h8M8 12h5"/>
+        </svg><span>反馈</span>
+      </button>
+      <button id="btn-home" type="button" class="card icon-btn" title="回到图书馆" aria-label="回到图书馆">
+        ⌂
+      </button>
+    </header>
+
+    <aside id="map-tools" class="card" aria-label="地图工具">
+      <span class="tools-heading">探索校园</span>
+      <div class="tool-actions">
+        <button id="btn-campus" type="button">全校总览</button>
+        <button id="btn-plan" type="button">正俯视</button>
+        <button id="btn-north" type="button" aria-label="地图朝北"><span id="north-arrow">↑</span> N</button>
+      </div>
+      <div class="layers" aria-label="图层">
+        <label><input id="layer-satellite" type="checkbox">卫星参考</label>
+        <label><input id="layer-buildings" type="checkbox" checked>建筑</label>
+        <label><input id="layer-trees" type="checkbox" checked>绿化</label>
+        <label><input id="layer-labels" type="checkbox" checked>名称</label>
+      </div>
+      <small id="campus-stats"></small>
+    </aside>
+    <div id="zoom-tools" class="card" aria-label="缩放">
+      <button id="btn-zoom-in" type="button" aria-label="放大地图">＋</button>
+      <button id="btn-zoom-out" type="button" aria-label="缩小地图">−</button>
+    </div>
+    <footer id="map-footer">
+      <div class="scale"><span id="scale-label">100 m</span><i id="scale-bar"></i></div>
+      <div><span id="map-status">校园模型 · 位置与高度部分近似</span><small>© OpenStreetMap contributors · Esri World Imagery · 建筑高度与部分位置为近似</small></div>
+    </footer>
+
+    <!-- 导航面板 -->
+    <section id="panel" class="card">
+      <div class="panel-head">
+        <span>路线导航</span>
+        <button id="panel-toggle" type="button" aria-label="收起/展开">▾</button>
+      </div>
+      <div class="panel-body">
+        <div class="row">
+          <span class="row-label"><i class="dot from"></i>起点</span>
+          <button id="pick-from" type="button" class="picker">
+            <span class="ph">选择或输入出发地</span>
+          </button>
+          <button id="clear-from" type="button" class="mini" title="清除起点" aria-label="清除起点">✕</button>
+        </div>
+        <div class="row">
+          <span class="row-label"><i class="dot to"></i>终点</span>
+          <button id="pick-to" type="button" class="picker">
+            <span class="ph">选择或输入目的地</span>
+          </button>
+          <button id="clear-to" type="button" class="mini" title="清除终点" aria-label="清除终点">✕</button>
+        </div>
+        <div id="route-info" class="route-info" hidden></div>
+        <div class="actions">
+          <button id="btn-go" type="button" class="primary">开始导航</button>
+          <button id="btn-auto" type="button" class="ghost" hidden>自动前往</button>
+          <button id="btn-clear" type="button" class="ghost">清除路径</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 地点选择下拉（带搜索输入） -->
+    <div id="dropdown" class="card" role="dialog" aria-label="选择校园地点" hidden>
+      <input id="dropdown-input" type="text" aria-label="搜索校园地点" placeholder="输入名称搜索，如：图书馆" autocomplete="off" />
+      <ul id="dropdown-list"></ul>
+    </div>
+
+    <!-- 建筑/地点详情 -->
+    <aside id="detail" class="card" hidden></aside>
+
+    <div id="feedback-pick" class="card" hidden>
+      <span role="status">点击地图或地点标签选取位置</span>
+      <button type="button">取消选点</button>
+    </div>
+    <dialog id="feedback" aria-labelledby="feedback-title">
+      <form id="feedback-form">
+        <header>
+          <h2 id="feedback-title">地图反馈</h2>
+          <button type="button" id="feedback-close" aria-label="关闭反馈">✕</button>
+        </header>
+        <fieldset>
+          <label for="feedback-location">问题地点</label>
+          <div class="feedback-row">
+            <input id="feedback-location" list="feedback-places" maxlength="80" autocomplete="off" placeholder="输入地点或路段" required />
+            <datalist id="feedback-places"></datalist>
+            <button type="button" id="feedback-map">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+              地图选点
+            </button>
+          </div>
+          <small id="feedback-point" hidden></small>
+          <div class="feedback-row">
+            <label for="feedback-text">问题描述</label>
+            <small id="feedback-count">0 / 1000</small>
+          </div>
+          <textarea id="feedback-text" rows="4" maxlength="1000" placeholder="例如，教学楼 A 座两侧底层可以穿行，地图上却显示为墙面。"></textarea>
+          <div class="feedback-row">
+            <label for="feedback-files">实拍照片</label>
+            <small id="feedback-total">0 / 3</small>
+          </div>
+          <div id="feedback-photos">
+            <button type="button" id="feedback-add">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+              添加照片
+            </button>
+          </div>
+          <input type="file" id="feedback-files" accept="image/jpeg,image/png,image/webp" multiple hidden />
+          <small>支持 JPG、PNG、WebP，每张不超过 8 MB。请避开人脸、车牌和个人信息。</small>
+          <p id="feedback-error" role="alert" hidden></p>
+          <div class="feedback-row feedback-actions">
+            <small>描述和照片至少填一项</small>
+            <button class="primary" type="submit">提交反馈</button>
+          </div>
+        </fieldset>
+      </form>
+    </dialog>
+
+    <!-- 漫游提示 -->
+    <div id="walk-hint" class="card" hidden></div>
+
+    <!-- 手机虚拟摇杆 -->
+    <div id="joystick" hidden>
+      <div class="joy-base"><div class="joy-knob"></div></div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+
+    <div id="loading">
+      <div class="spinner"></div>
+      <div id="loading-text">正在加载校园数据…</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
